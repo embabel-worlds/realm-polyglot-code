@@ -181,13 +181,13 @@ RETURN c.language AS language, c.receiver AS receiver, c.method AS method, c.arg
 ORDER BY file, line LIMIT 1000</pre></details>
   <details><summary><b>SearchCode</b> — Code found by what it does: the declarations of an indexed project whose purpose is closest to a description, in every language tree-sitter reads, best first. Ask in words (&quot;retry with backoff&quot;, &quot;where money is formatted&quot;), not names; WhereDefined finds names. A project is searchable once it is an IndexedProject and the code-declarations source has run. Each row is what the index holds — the declaration&#x27;s language, kind, name and file — and `id`, the declaration&#x27;s key, the same one its document is named by (code://&lt;id&gt;), which a new commit or a move leaves as it is. Declarations(ids) reads the live rows: signature, doc, line, url and code, and none for a declaration the project no longer has (the index drops it on its next run).</summary><pre class="mono">MATCH (c:Concept {value: $query})-[r:RELEVANT_TO]-&gt;(doc:CodeSearchHit)
 WHERE &#x27;code&#x27; IN doc.tags AND doc.uri STARTS WITH &#x27;code://&#x27; + CASE WHEN $project STARTS WITH &#x27;https://&#x27; THEN substring($project, 8) ELSE $project END + &#x27;!&#x27;
-WITH doc, r ORDER BY r.score DESC LIMIT 20
-WITH substring(doc.uri, 7) AS key, doc.title AS title, r.score AS score,
+WITH doc, r ORDER BY r.rank LIMIT 20
+WITH substring(doc.uri, 7) AS key, doc.title AS title, r.score AS score, r.rank AS rank,
      size(CASE WHEN $project STARTS WITH &#x27;https://&#x27; THEN substring($project, 8) ELSE $project END) + 1 AS at
-WITH key, title, score, split(substring(key, at), &#x27;#&#x27;) AS parts
-WITH key, title, score, parts[0] AS file, split(parts[1], &#x27;:&#x27;)[0] AS kind, split(substring(parts[1], size(split(parts[1], &#x27;:&#x27;)[0]) + 1), &#x27;~&#x27;)[0] AS name
+WITH key, title, score, rank, split(substring(key, at), &#x27;#&#x27;) AS parts
+WITH key, title, score, rank, parts[0] AS file, split(parts[1], &#x27;:&#x27;)[0] AS kind, split(substring(parts[1], size(split(parts[1], &#x27;:&#x27;)[0]) + 1), &#x27;~&#x27;)[0] AS name
 RETURN split(split(substring(title, size(name) + 2), &#x27; &#x27;)[0], &#x27;)&#x27;)[0] AS language, kind, name, file, score, key AS id
-ORDER BY score DESC</pre></details>
+ORDER BY rank</pre></details>
   <details><summary><b>IndexedProjects</b> — The projects kept searchable by meaning: each one&#x27;s declarations are read by the code-declarations documents source within a minute or two of each new commit, and only declarations whose text changed are embedded again.</summary><pre class="mono">MATCH (ip:IndexedProject)
 RETURN ip.key AS project, ip.label AS label
 ORDER BY project</pre></details>

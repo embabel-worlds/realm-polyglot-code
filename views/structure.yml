@@ -164,13 +164,13 @@
   cypher: |
     MATCH (c:Concept {value: $query})-[r:RELEVANT_TO]->(doc:CodeSearchHit)
     WHERE 'code' IN doc.tags AND doc.uri STARTS WITH 'code://' + CASE WHEN $project STARTS WITH 'https://' THEN substring($project, 8) ELSE $project END + '!'
-    WITH doc, r ORDER BY r.score DESC LIMIT 20
-    WITH substring(doc.uri, 7) AS key, doc.title AS title, r.score AS score,
+    WITH doc, r ORDER BY r.rank LIMIT 20
+    WITH substring(doc.uri, 7) AS key, doc.title AS title, r.score AS score, r.rank AS rank,
          size(CASE WHEN $project STARTS WITH 'https://' THEN substring($project, 8) ELSE $project END) + 1 AS at
-    WITH key, title, score, split(substring(key, at), '#') AS parts
-    WITH key, title, score, parts[0] AS file, split(parts[1], ':')[0] AS kind, split(substring(parts[1], size(split(parts[1], ':')[0]) + 1), '~')[0] AS name
+    WITH key, title, score, rank, split(substring(key, at), '#') AS parts
+    WITH key, title, score, rank, parts[0] AS file, split(parts[1], ':')[0] AS kind, split(substring(parts[1], size(split(parts[1], ':')[0]) + 1), '~')[0] AS name
     RETURN split(split(substring(title, size(name) + 2), ' ')[0], ')')[0] AS language, kind, name, file, score, key AS id
-    ORDER BY score DESC
+    ORDER BY rank
 
 - name: SearchAndCallers
   description: >-
@@ -184,8 +184,8 @@
   cypher: |
     MATCH (c:Concept {value: $query})-[r:RELEVANT_TO]->(doc:CodeSearchHit)
     WHERE 'code' IN doc.tags AND doc.uri STARTS WITH 'code://' + CASE WHEN $project STARTS WITH 'https://' THEN substring($project, 8) ELSE $project END + '!'
-    WITH doc, r ORDER BY r.score DESC LIMIT 8
-    WITH collect({key: substring(doc.uri, 7), score: r.score}) AS hits
+    WITH doc, r ORDER BY r.rank LIMIT 8
+    WITH collect({key: substring(doc.uri, 7), score: r.score, rank: r.rank}) AS hits
     MATCH (ip:IndexedProject {key: $project})-[:DECLARES]->(d:CodeDeclaration)
     WITH hits, ip, d ORDER BY d.fromLine, d.id
     WITH hits, ip.key AS project, d.path AS path, d.kind AS kind, coalesce(d.owner, '') AS owner, d.name AS name, collect(d) AS same
@@ -197,7 +197,7 @@
     MATCH (p:CodeProject {key: $project})-[:CALLS]->(call:CallSite {method: d.name})
     RETURN d.name AS found, d.path AS declaredIn, d.fromLine AS declaredAt, h.score AS score,
            call.enclosing AS calledFrom, call.path AS file, call.line AS line, call.language AS language
-    ORDER BY score DESC, file, line LIMIT 200
+    ORDER BY h.rank, file, line LIMIT 200
 
 - name: Declaration
   description: >-
