@@ -396,7 +396,7 @@ RETURN synthesize(item, &#x27;Answer this question about the code of &#x27; + $p
   var state = { project: null, data: {}, tab: 'routes' };
 
   function $(id) { return document.getElementById(id); }
-  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function rowsOf(r) {
     if (!r) return [];
     if (Array.isArray(r)) return r;
